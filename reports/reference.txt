@@ -1,0 +1,45 @@
+
+MediaPipe Audio Classification Demo
+  Input: ../eco-watch/data/demo/1-100032-A-0.wav
+    Timestamp 0: Silence (0.80)
+    Timestamp 1000: Silence (0.80)
+    Timestamp 2000: Domestic animals, pets (0.85)
+    Timestamp 3000: Silence (0.80)
+    Timestamp 4000: Silence (0.80)
+  Processing time: 37 ms
+
+MediaPipe Audio Classification Demo
+  Input: ../eco-watch/data/demo/1-116765-A-41.wav
+    Timestamp 0: Vehicle (0.74)
+    Timestamp 1000: Vehicle (0.50)
+    Timestamp 2000: Chainsaw (0.26)
+    Timestamp 3000: Blender (0.15)
+    Timestamp 4000: Engine (0.33)
+  Processing time: 22 ms
+
+MediaPipe Audio Classification Demo
+  Input: ../eco-watch/data/demo/1-181071-A-40.wav
+    Timestamp 0: Helicopter (0.94)
+    Timestamp 1000: Helicopter (0.92)
+    Timestamp 2000: Helicopter (0.96)
+    Timestamp 3000: Helicopter (0.92)
+    Timestamp 4000: Helicopter (0.96)
+  Processing time: 36 ms
+
+MediaPipe Audio Classification Demo
+  Input: ../eco-watch/data/demo/1-21189-A-10.wav
+    Timestamp 0: Rain (0.85)
+    Timestamp 1000: Water (0.85)
+    Timestamp 2000: Rain (0.92)
+    Timestamp 3000: Water (0.80)
+    Timestamp 4000: Water (0.80)
+  Processing time: 23 ms
+
+MediaPipe Audio Classification Demo
+  Input: ../eco-watch/data/demo/1-47250-A-41.wav
+    Timestamp 0: Vehicle (0.67)
+    Timestamp 1000: Vehicle (0.67)
+    Timestamp 2000: Vehicle (0.59)
+    Timestamp 3000: Vehicle (0.85)
+    Timestamp 4000: Vehicle (0.80)
+  Processing time: 18 ms

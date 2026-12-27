@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoWatch · Акустический мониторинг</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#12392f;--green:#006b52;--wash:#eef3ed;--line:#d6e0d8;--warn:#99440b}
+body{margin:0;background:#f5f6f1;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1120px;padding:0 26px;margin:auto}
+header{background:#0d382f;color:white;padding:25px 0 34px}
+.top,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.6px;display:flex;align-items:center;gap:10px}
+.tag{color:#c6ebbc;letter-spacing:1.6px;font-size:12px;font-weight:600}
+h1{font-size:clamp(28px,4.2vw,48px);letter-spacing:-1.6px;line-height:1.1;margin:31px 0 12px}
+h2{font-size:22px;letter-spacing:-.6px;margin:0 0 7px}
+p{margin:6px 0;color:#516960;font-size:15px}
+header p{color:#c8ddd3;max-width:800px}
+section{padding:24px;background:white;border:1px solid var(--line);border-radius:16px;margin:22px 0}
+.grid{display:grid;grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr);gap:24px}
+#list{max-height:400px;overflow:auto}
+button{color:inherit;cursor:pointer;background:white;font:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 13px}
+button:hover{background:var(--wash)}
+.item{width:100%;margin:4px 0;text-align:left;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.item span,#name{overflow-wrap:anywhere;min-width:0}
+.item[aria-pressed=true]{border-color:#097958;background:#e6f4eb}
+.item b{font-variant-numeric:tabular-nums}
+.flag{color:var(--warn);font-weight:650}
+.controls{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+input{accent-color:var(--green);flex:1;min-width:120px;cursor:pointer}
+output{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+audio{width:100%;height:44px;margin:14px 0 6px}
+#chart{width:100%;height:162px;display:block}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.metric{padding:15px;background:var(--wash);border-radius:10px}
+.metric b{display:block;font-size:30px;letter-spacing:-1px;line-height:1.3}
+small{font-size:13px;color:#516960}
+#bar{display:flex;height:12px;border-radius:20px;overflow:hidden;background:#d9e3dc}
+#bar i{background:#087959}
+#bar span{background:#d89242}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px;text-align:left}
+td,th{padding:8px;border-bottom:1px solid var(--line)}
+footer{color:#516960;font-size:13px;margin:22px 0 36px}
+a{color:var(--green)}
+[hidden]{display:none!important}
+@media(max-width:740px){.grid{grid-template-columns:1fr}#stats{grid-template-columns:1fr 1fr}section{padding:15px}main,header>div{padding:0 14px}.controls label{width:100%}#list{max-height:238px}.metric b{font-size:25px}.tag{font-size:10px}}
+</style>
+<header><div>
+<div class="top"><div class="brand"><svg width="37" height="32" viewBox="0 0 37 32" stroke="#bcea97" stroke-width="3.5" stroke-linecap="round"><path d="M3 14v4M9 8v16M15 3v26M21 11v10M27 6v20M33 14v4"/></svg> EcoWatch</div><div class="tag">YAMNET &nbsp; / &nbsp; АУДИОМОНИТОРИНГ</div></div>
+<h1>Где слышна бензопила?</h1>
+<p>Выберите запись и прослушайте отмеченные интервалы. Причину звука и законность работ проверяет специалист.</p>
+</div></header>
+<main>
+<section>
+<div class="controls"><label for="slider"><b>Порог оповещения</b></label><input id="slider" type="range" min="0.01" max="1" step="0.01"><output id="value" for="slider"></output><button id="reset">Сбросить</button></div>
+<p>Сигнал возникает, когда две соседние оценки достигают порога. Изменения влияют только на просмотр отчёта.</p>
+</section>
+<section>
+<div class="row"><h2 id="heading"></h2><b id="total"></b></div>
+<p id="info"></p>
+<div class="grid" style="margin-top:16px">
+<div id="list"></div>
+<div id="player">
+<div class="row"><b id="name"></b><span id="status"></span></div>
+<audio id="audio" controls preload="metadata"></audio>
+<canvas id="chart" aria-label="Оценка звука бензопилы по окнам и линия порога"></canvas>
+<small>Ось X — начало окна в секундах. Высота столбца — оценка YAMNet. Линия — выбранный порог.</small>
+<div id="events" style="margin-top:10px"></div>
+</div>
+</div>
+</section>
+<section id="check" hidden>
+<h2>Проверка на 800 записях ESC-50</h2>
+<p>В тестовой части 16 записей бензопилы и 784 других звука. Пять примеров выше взяты из другой части набора.</p>
+<div id="stats"></div><div id="bar"><i></i><span></span></div>
+<p id="explain"></p>
+<details><summary>Посмотреть ошибки</summary><div style="overflow:auto"><table><thead><tr><th>Файл</th><th>Разметка</th><th>Оценка</th><th>Решение</th></tr></thead><tbody id="errors"></tbody></table></div></details>
+</section>
+<footer>Оценка модели не равна вероятности нарушения. Отсутствие сигнала не исключает работу техники. <span id="credits"></span></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const fmt=(x,n=2)=>x.toFixed(n).replace('.',',');
+const all=data.records.sort((a,b)=>b.score-a.score);
+let selected=0,t=data.threshold,stopAt=null;
+$('audio').ontimeupdate=()=>{
+ if(stopAt!==null && $('audio').currentTime>=stopAt){
+  $('audio').pause();stopAt=null;
+ }
+};
+$('audio').onpause=()=>{stopAt=null};
+const labels={'1-116765-A-41.wav':'Бензопила · 1','1-47250-A-41.wav':'Бензопила · 2','1-21189-A-10.wav':'Дождь','1-181071-A-40.wav':'Вертолёт','1-100032-A-0.wav':'Лай собаки'};
+$('heading').textContent=data.demo?'Пять примеров для прослушивания':'Очередь записей';
+$('info').textContent=data.demo?'Названия взяты из разметки. Справа от названия — оценка пары соседних окон.':'Файлы упорядочены по оценке. Для воспроизведения нужны исходные WAV по прежним путям.';
+if(data.demo){
+ $('credits').innerHTML='Данные <a href="https://github.com/karolpiczak/ESC-50/blob/master/LICENSE">K. J. Piczak, ESC-10 и ESC-50</a>. Аудио без изменений, CC BY 3.0. Авторы Freesound — UncleSigmund, stomachache, nfrae, uberhuberman, dwareing. Оценки по ESC-50, CC BY-NC 3.0.';
+ $('check').hidden=false;
+}
+const items=all.map((r,i)=>{
+ const b=document.createElement('button');b.className='item';
+ const name=document.createElement('span');name.textContent=data.demo?labels[r.file]:r.file;
+ const score=document.createElement('b');score.textContent=fmt(r.score,3);
+ b.append(name,score);b.onclick=()=>choose(i);$('list').append(b);return b;
+});
+function choose(i){
+ if(!all.length){$('player').hidden=true;return}
+ selected=i;stopAt=null;const r=all[i];$('audio').src=r.audio;
+ $('name').textContent=r.file;
+ items.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));draw();
+}
+function draw(){
+ if(!all.length)return;
+ const r=all[selected],vals=r.scores, events=[];
+ for(let i=1;i<vals.length;i++){
+   if(Math.min(vals[i-1],vals[i])<t)continue;
+   const a=(i-1)*.48,b=Math.min(i*.48+.975,r.seconds);
+   if(events.length && events.at(-1)[1]>=a)events.at(-1)[1]=b;else events.push([a,b]);
+ }
+ $('status').textContent=events.length?'Проверить':'Без сигнала';
+ $('status').className=events.length?'flag':'';
+ $('events').replaceChildren();
+ for(const [a,b] of events){
+   const el=document.createElement('button');el.textContent='▶ '+fmt(a)+'–'+fmt(b)+' с';
+   el.onclick=()=>{stopAt=b;$('audio').currentTime=a;$('audio').play()};$('events').append(el);
+ }
+ const c=$('chart'),w=c.clientWidth,h=162,ctx=c.getContext('2d');
+ c.width=w*2;c.height=h*2;ctx.scale(2,2);
+ const dx=(w-42)/vals.length,y=x=>132-115*x;
+ ctx.font='12px system-ui';ctx.fillStyle='#496357';
+ for(const v of [0,.5,1]){ctx.fillText(fmt(v,1),2,y(v)+4);ctx.fillRect(32,y(v),w-32,.4)}
+ vals.forEach((v,i)=>{
+  ctx.fillStyle=v>=t?'#047958':'#9cb9ae';
+  ctx.fillRect(34+i*dx,y(v),Math.max(1,dx*.83),Math.max(1,115*v));
+  if(i%Math.ceil(43/dx)===0){ctx.fillStyle='#496357';ctx.fillText(fmt(i*.48),33+i*dx,152)}
+ });
+ ctx.fillStyle='#c46823';ctx.fillRect(32,y(t),w-32,1.8);
+}
+function refresh(){
+ $('slider').value=t;$('value').textContent=fmt(t,Math.max(2,String(t).split('.')[1]?.length||0));
+ $('total').textContent='На проверку — '+all.filter(r=>r.score>=t).length+' из '+all.length;
+ items.forEach((el,i)=>el.lastChild.className=all[i].score>=t?'flag':'');
+ draw();if(!data.demo)return;
+ let tp=0,fp=0,fn=0;$('errors').replaceChildren();
+ for(const [name,cat,s] of data.test){
+  const wanted=cat==='chainsaw',alarm=s>=t;
+  if(wanted&&alarm)tp++;if(!wanted&&alarm)fp++;if(wanted&&!alarm)fn++;
+  if(wanted!==alarm){
+   const row=$('errors').insertRow();
+   for(const field of [name,cat,fmt(s,3),alarm?'Ложная тревога':'Пропуск'])row.insertCell().textContent=field;
+  }
+ }
+ $('stats').innerHTML=[[tp+' / 16','Найдено'],[fp,'Ложные тревоги'],[tp+fp?fmt(tp/(tp+fp)*100,1)+' %':'—','Точность сигналов'],[fmt(tp/16*100,2)+' %','Полнота']].map(([n,s])=>'<div class="metric"><b>'+n+'</b><small>'+s+'</small></div>').join('');
+ $('bar').firstChild.style.width=tp/16*100+'%';$('bar').lastChild.style.width=fn/16*100+'%';
+ $('explain').textContent='Из 16 записей бензопилы найдено '+tp+' (зелёный), пропущено '+fn+' (оранжевый). Результат относится только к этому набору.';
+}
+$('slider').oninput=e=>{t=Number(e.target.value);refresh()};
+$('reset').onclick=()=>{t=data.threshold;refresh()};
+window.addEventListener('resize',draw);choose(0);refresh();
+</script>
+</html>

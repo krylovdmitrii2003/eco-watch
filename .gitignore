@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+data/esc50/
+*.part
+out/
+.DS_Store
+data/private/
+.env
