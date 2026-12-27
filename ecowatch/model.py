@@ -17,7 +17,7 @@ WINDOW = 15600
 HOP = 7680
 
 
-def read_audio(path):
+def resampled_audio(path):
     """Переводим PCM в моно float32 и приводим частоту к 16 кГц."""
     x, rate = sf.read(path, dtype="float32", always_2d=True)
     if not len(x) or not np.isfinite(x).all():
@@ -25,7 +25,12 @@ def read_audio(path):
     mono = x.mean(axis=1)
     if rate != RATE:
         mono = resample_poly(mono, RATE, rate)
-    return np.clip(mono, -1, 1)
+    return mono
+
+
+def read_audio(path):
+    """Ограничиваем амплитуду диапазоном входа YAMNet."""
+    return np.clip(resampled_audio(path), -1, 1)
 
 
 def windows(x):
